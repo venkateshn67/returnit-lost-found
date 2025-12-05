@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReturnIt - Community Lost & Found</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .fade-in { animation: fadeIn 0.3s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f1f1; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 flex flex-col min-h-screen">
+  <!-- Navigation -->
+  <nav class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4">
+      <div class="flex justify-between items-center h-16">
+        <!-- Logo -->
+        <div class="flex items-center cursor-pointer" onclick="app.navigate('home')">
+          <div class="bg-blue-600 text-white p-2 rounded-lg mr-2">
+            <i class="fa-solid fa-hand-holding-heart"></i>
+          </div>
+          <span class="font-bold text-xl tracking-tight text-slate-800">Return<span class="text-blue-600">It</span></span>
+        </div>
+        <!-- Desktop Menu -->
+        <div class="hidden md:flex space-x-8">
+          <button onclick="app.navigate('home')" class="text-slate-600 hover:text-blue-600 font-medium transition">Home</button>
+          <button onclick="app.navigate('search')" class="text-slate-600 hover:text-blue-600 font-medium transition">Lost Something?</button>
+          <button onclick="app.navigate('report')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition shadow-lg shadow-blue-600/30">
+            I Found Something
+          </button>
+        </div>
+        <!-- Mobile Menu Button -->
+        <div class="md:hidden flex items-center">
+          <button onclick="document.getElementById('mobile-menu').classList.toggle('hidden')" class="text-slate-600 hover:text-blue-600 focus:outline-none">
+            <i class="fa-solid fa-bars text-2xl"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-slate-100 p-4">
+      <button onclick="app.navigate('home'); document.getElementById('mobile-menu').classList.add('hidden')" class="block w-full text-left py-2 text-slate-600 font-medium">Home</button>
+      <button onclick="app.navigate('search'); document.getElementById('mobile-menu').classList.add('hidden')" class="block w-full text-left py-2 text-slate-600 font-medium">Search Lost Items</button>
+      <button onclick="app.navigate('report'); document.getElementById('mobile-menu').classList.add('hidden')" class="block w-full text-left py-2 text-blue-600 font-bold">Report Found Item</button>
+    </div>
+  </nav>
+  <!-- Main Content Area -->
+  <main id="app-root" class="flex-grow w-full max-w-6xl mx-auto px-4 py-8">
+    <!-- Views will be injected here via JavaScript -->
+  </main>
+  <!-- Footer -->
+  <footer class="bg-slate-900 text-slate-400 py-8 mt-auto">
+    <div class="max-w-6xl mx-auto px-4 text-center">
+      <p class="mb-2">&copy; 2024 ReturnIt Project. Built for Demo Purposes.</p>
+      <p class="text-sm">Data is stored locally on your browser.</p>
+    </div>
+  </footer>
+  <!-- JavaScript Logic -->
+  <script>
+    /**
+     * STORE: Handles LocalStorage Logic
+     * Simulates a backend database.
+     */
+    const Store = {
+      dbName: 'returnit_db_v2',
+      init() {
+        if (!localStorage.getItem(this.dbName)) {
+          const mockData = [
+            {
+              id: '1701234567890',
+              item: 'Golden Retriever Puppy',
+              category: 'Pets',
+              location: 'Central Park, near the fountain',
+              description: 'Found this cute puppy wandering alone. Has a red collar but no tag.',
+              question: 'What color is the leash found with him?',
+              answer: 'Blue',
+              contact: 'john.doe@example.com',
+              phone: '555-0123',
+              date: '2023-10-24',
+              status: 'open',
+              colorClass: 'bg-orange-100 text-orange-600'
+            },
+            {
+              id: '1709876543210',
+              item: 'Apple Watch Series 7',
+              category: 'Electronics',
+              location: 'Starbucks on 5th Ave',
+              description: 'Black aluminium case, sport band. Battery was dead when found.',
+              question: 'What is the background image on the screen?',
+              answer: 'Spiderman',
+              contact: 'sarah.smith@example.com',
+              phone: '555-0199',
+              date: '2023-10-25',
+              status: 'open',
+              colorClass: 'bg-blue-100 text-blue-600'
+            },
+            {
+              id: '1709876599999',
+              item: 'Leather Wallet',
+              category: 'Accessories',
+              location: 'Metro Station - Line 2',
+              description: 'Brown leather wallet, contains some cash and receipts. No ID found inside.',
+              question: 'How much cash (approx) is inside?',
+              answer: '50',
+              contact: 'station.master@metro.com',
+              phone: '555-9988',
+              date: '2023-10-26',
+              status: 'claimed',
+              colorClass: 'bg-green-100 text-green-600'
+            }
+          ];
+          localStorage.setItem(this.dbName, JSON.stringify(mockData));
+        }
+      },
+      getItems() {
+        return JSON.parse(localStorage.getItem(this.dbName) || '[]');
+      },
+      addItem(item) {
+        const items = this.getItems();
+        items.unshift(item);
+        localStorage.setItem(this.dbName, JSON.stringify(items));
+      },
+      markClaimed(id) {
+        const items = this.getItems();
+        const index = items.findIndex(i => i.id === id);
+        if (index !== -1) {
+          items[index].status = 'claimed';
+          localStorage.setItem(this.dbName, JSON.stringify(items));
+        }
+      }
+    };
+    /**
+     * APP: Handles Routing and UI Rendering
+     */
+    const app = {
+      init() {
+        Store.init();
+        this.navigate('home');
+      },
+      navigate(view, param = null) {
+        const root = document.getElementById('app-root');
+        root.innerHTML = '';
+        switch (view) {
+          case 'home':
+            root.innerHTML = this.views.home();
+            break;
+          case 'report':
+            root.innerHTML = this.views.reportForm();
+            break;
+          case 'search':
+            root.innerHTML = this.views.searchList();
+            this.renderItemsList();
+            break;
+          case 'detail':
+            root.innerHTML = this.views.itemDetail(param);
+            break;
+          default:
+            root.innerHTML = this.views.home();
+        }
+        window.scrollTo(0, 0);
+      },
+      views: {
+        home() {
+          return `
+            <div class="text-center py-12 md:py-20 fade-in">
+              <h1 class="text-4xl md:text-6xl font-extrabold text-slate-900 mb-6">
+                Lost something? <br><span class="text-blue-600">Let's find it together.</span>
+              </h1>
+              <p class="text-lg text-slate-600 mb-10 max-w-2xl mx-auto">
+                ReturnIt connects honest finders with rightful owners using a smart verification system. No accounts needed, just proof.
+              </p>
+              <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <button onclick="app.navigate('search')" class="group relative px-8 py-4 bg-white border-2 border-slate-200 rounded-xl hover:border-blue-600 hover:shadow-lg transition-all text-left w-full sm:w-64">
+                  <div class="flex items-center justify-between mb-2">
+                    <i class="fa-solid fa-magnifying-glass text-2xl text-slate-400 group-hover:text-blue-600 transition"></i>
+                    <i class="fa-solid fa-arrow-right opacity-0 group-hover:opacity-100 text-blue-600 transition"></i>
+                  </div>
+                  <div class="font-bold text-lg text-slate-800">I Lost Something</div>
+                  <div class="text-sm text-slate-500">Search found items</div>
+                </button>
+                <button onclick="app.navigate('report')" class="group relative px-8 py-4 bg-blue-600 border-2 border-blue-600 rounded-xl hover:bg-blue-700 hover:border-blue-700 hover:shadow-xl hover:shadow-blue-600/30 transition-all text-left w-full sm:w-64">
+                  <div class="flex items-center justify-between mb-2">
+                    <i class="fa-solid fa-plus text-2xl text-blue-200 group-hover:text-white transition"></i>
+                    <i class="fa-solid fa-arrow-right opacity-0 group-hover:opacity-100 text-white transition"></i>
+                  </div>
+                  <div class="font-bold text-lg text-white">I Found Something</div>
+                  <div class="text-sm text-blue-100">Report an item</div>
+                </button>
+              </div>
+              <div class="mt-20 grid grid-cols-1 md:grid-cols-3 gap-8 text-left max-w-4xl mx-auto">
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                  <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mb-4 text-green-600">
+                    <i class="fa-solid fa-shield-check text-xl"></i>
+                  </div>
+                  <h3 class="font-bold text-lg mb-2">Smart Verification</h3>
+                  <p class="text-slate-600 text-sm">Finders set a secret question. Only the true owner can answer it to reveal contact details.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                  <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center mb-4 text-purple-600">
+                    <i class="fa-solid fa-location-dot text-xl"></i>
+                  </div>
+                  <h3 class="font-bold text-lg mb-2">Location Based</h3>
+                  <p class="text-slate-600 text-sm">Filter items by location to quickly narrow down where you might have lost your belongings.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                  <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center mb-4 text-orange-600">
+                    <i class="fa-solid fa-handshake-angle text-xl"></i>
+                  </div>
+                  <h3 class="font-bold text-lg mb-2">Safe Returns</h3>
+                  <p class="text-slate-600 text-sm">Arrange meetups or drops safely once ownership is verified through our platform.</p>
+                </div>
+              </div>
+            </div>
+          `;
+        },
+        reportForm() {
+          return `
+            <div class="max-w-2xl mx-auto fade-in">
+              <div class="mb-8">
+                <button onclick="app.navigate('home')" class="text-sm text-slate-500 hover:text-blue-600 mb-2">
+                  <i class="fa-solid fa-arrow-left mr-1"></i> Back to Home
+                </button>
+                <h2 class="text-3xl font-bold text-slate-900">Report a Found Item</h2>
+                <p class="text-slate-600">Thank you for being honest! Please fill in the details below.</p>
+              </div>
+              <form onsubmit="app.handleReportSubmit(event)" class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200 space-y-6">
+                <div>
+                  <label class="block text-sm font-semibold text-slate-700 mb-1">What did you find?</label>
+                  <input type="text" name="item" required placeholder="e.g. Blue iPhone 13, Car Keys" class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Category</label>
+                    <select name="category" class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                      <option>Electronics</option>
+                      <option>Keys</option>
+                      <option>Wallet/ID</option>
+                      <option>Pets</option>
+                      <option>Clothing</option>
+                      <option>Jewelry</option>
+                      <option>Other</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Location Found</label>
+                    <input type="text" name="location" required placeholder="e.g. Central Park Bench" class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-sm font-semibold text-slate-700 mb-1">Description</label>
+                  <textarea name="description" rows="3" required placeholder="Describe the item generally..." class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+                </div>
+                <div class="bg-blue-50 p-6 rounded-xl border border-blue-100">
+                  <h3 class="text-blue-800 font-bold mb-2 flex items-center">
+                    <i class="fa-solid fa-lock mr-2"></i> Verification System
+                  </h3>
+                  <p class="text-sm text-blue-600 mb-4">
+                    To ensure this goes to the right owner, set a question that only they would know the answer to.
+                  </p>
+                  <div class="space-y-4">
+                    <div>
+                      <label class="block text-sm font-semibold text-slate-700 mb-1">Security Question</label>
+                      <input type="text" name="question" required placeholder="e.g. What is the name on the back?" class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                      <label class="block text-sm font-semibold text-slate-700 mb-1">Correct Answer</label>
+                      <input type="text" name="answer" required placeholder="The secret answer" class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+                      <p class="text-xs text-slate-500 mt-1">This answer will not be shown publicly.</p>
+                    </div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Phone Number (Required)</label>
+                    <input type="tel" name="phone" required placeholder="(555) 123-4567" class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+                    <p class="text-xs text-slate-500 mt-1">Only revealed after verification.</p>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Email / Name</label>
+                    <input type="text" name="contact" required placeholder="e.g. John Doe, john@email.com" class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+                  </div>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg shadow-blue-600/30 transition">
+                  Post Found Item
+                </button>
+              </form>
+            </div>
+          `;
+        },
+        searchList() {
+          return `
+            <div class="fade-in">
+              <div class="flex flex-col md:flex-row justify-between items-end mb-8 border-b border-slate-200 pb-6">
+                <div>
+                  <button onclick="app.navigate('home')" class="text-sm text-slate-500 hover:text-blue-600 mb-2">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Back to Home
+                  </button>
+                  <h2 class="text-3xl font-bold text-slate-900">Recently Found Items</h2>
+                  <p class="text-slate-600 mt-1">Browse items reported by the community.</p>
+                </div>
+                <div class="mt-4 md:mt-0 w-full md:w-auto">
+                  <input type="text" id="searchInput" onkeyup="app.filterItems()" placeholder="Search items..." class="w-full md:w-64 px-4 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500">
+                </div>
+              </div>
+              <div id="items-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+              <div id="no-results" class="hidden text-center py-20">
+                <i class="fa-solid fa-box-open text-4xl text-slate-300 mb-4"></i>
+                <p class="text-slate-500">No items found matching your search.</p>
+              </div>
+            </div>
+          `;
+        },
+        itemDetail(id) {
+          const items = Store.getItems();
+          const item = items.find(i => i.id === id);
+          if (!item) return `<div class="text-center py-20">Item not found</div>`;
+          const isClaimed = item.status === 'claimed';
+          return `
+            <div class="max-w-4xl mx-auto fade-in">
+              <button onclick="app.navigate('search')" class="text-sm text-slate-500 hover:text-blue-600 mb-6">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Back to Search
+              </button>
+              <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col md:flex-row">
+                <div class="md:w-1/3 bg-slate-100 flex items-center justify-center p-12 text-slate-300">
+                  <i class="fa-solid fa-image text-6xl"></i>
+                </div>
+                <div class="p-8 md:w-2/3">
+                  <div class="flex justify-between items-start mb-4">
+                    <div>
+                      <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${item.colorClass} mb-2">${item.category}</span>
+                      <h1 class="text-3xl font-bold text-slate-900">${item.item}</h1>
+                    </div>
+                    ${isClaimed ? '<span class="px-4 py-2 bg-green-100 text-green-700 font-bold rounded-lg border border-green-200">CLAIMED</span>' : '<span class="px-4 py-2 bg-blue-50 text-blue-700 font-bold rounded-lg border border-blue-100">OPEN</span>'}
+                  </div>
+                  <div class="space-y-4 mb-8">
+                    <div class="flex items-start">
+                      <i class="fa-solid fa-map-marker-alt mt-1 w-6 text-slate-400"></i>
+                      <div>
+                        <span class="block text-xs text-slate-500 uppercase">Location Found</span>
+                        <span class="text-slate-800 font-medium">${item.location}</span>
+                      </div>
+                    </div>
+                    <div class="flex items-start">
+                      <i class="fa-regular fa-calendar mt-1 w-6 text-slate-400"></i>
+                      <div>
+                        <span class="block text-xs text-slate-500 uppercase">Date Reported</span>
+                        <span class="text-slate-800 font-medium">${item.date}</span>
+                      </div>
+                    </div>
+                    <div class="flex items-start">
+                      <i class="fa-solid fa-align-left mt-1 w-6 text-slate-400"></i>
+                      <div>
+                        <span class="block text-xs text-slate-500 uppercase">Description</span>
+                        <p class="text-slate-600 leading-relaxed">${item.description}</p>
+                      </div>
+                    </div>
+                  </div>
+                  ${!isClaimed ? `
+                    <div id="claim-section" class="border-t border-slate-100 pt-6">
+                      <h3 class="font-bold text-slate-900 mb-2">Is this yours?</h3>
+                      <p class="text-sm text-slate-600 mb-4">Answer the security question to reveal the finder's contact info.</p>
+                      <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 mb-4">
+                        <p class="font-medium text-slate-800 mb-3"><i class="fa-solid fa-circle-question text-blue-500 mr-2"></i> ${item.question}</p>
+                        <div class="flex gap-2">
+                          <input type="text" id="answer-input" placeholder="Type your answer here..." class="flex-grow px-4 py-2 rounded-lg border border-slate-300 focus:outline-none focus:border-blue-500">
+                          <button onclick="app.verifyClaim('${item.id}')" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition">
+                            Verify
+                          </button>
+                        </div>
+                        <p id="error-msg" class="text-red-500 text-sm mt-2 hidden"><i class="fa-solid fa-circle-exclamation mr-1"></i> Incorrect answer. Try again.</p>
+                      </div>
+                      <div id="success-reveal" class="hidden bg-green-50 border border-green-200 rounded-xl p-6">
+                        <h4 class="text-green-800 font-bold mb-4 text-lg"><i class="fa-solid fa-check-circle mr-2"></i> Identity Verified!</h4>
+                        <div class="mb-4">
+                          <a href="tel:${item.phone}" class="block w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg text-center transition shadow-sm mb-2">
+                            <i class="fa-solid fa-phone mr-2"></i> Call Finder (${item.phone})
+                          </a>
+                          <p class="text-center text-xs text-green-700">Tap to call instantly</p>
+                        </div>
+                        <div class="bg-white p-3 rounded border border-green-200 mb-4">
+                          <span class="text-xs text-slate-500 uppercase font-bold block mb-1">Other Contact Info</span>
+                          <span class="font-medium text-slate-800">${item.contact}</span>
+                        </div>
+                        <button onclick="app.finalizeClaim('${item.id}')" class="w-full text-center text-sm text-green-700 underline hover:text-green-900">Mark as Returned/Claimed</button>
+                      </div>
+                    </div>
+                  ` : `
+                    <div class="bg-slate-50 p-6 rounded-xl text-center">
+                      <p class="text-slate-500">This item has been returned to its owner.</p>
+                    </div>
+                  `}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      },
+      renderItemsList() {
+        const grid = document.getElementById('items-grid');
+        const items = Store.getItems();
+        if (items.length === 0) {
+          document.getElementById('no-results').classList.remove('hidden');
+          return;
+        }
+        grid.innerHTML = items.map(item => `
+          <div class="item-card bg-white rounded-xl shadow-sm border border-slate-200 hover:shadow-md transition cursor-pointer overflow-hidden flex flex-col" onclick="app.navigate('detail', '${item.id}')" data-name="${item.item.toLowerCase()}" data-loc="${item.location.toLowerCase()}">
+            <div class="h-32 bg-slate-100 flex items-center justify-center text-slate-300">
+              <i class="fa-solid ${this.getIconForCategory(item.category)} text-4xl"></i>
+            </div>
+            <div class="p-5 flex-grow">
+              <div class="flex justify-between items-start mb-2">
+                <span class="text-xs font-bold uppercase text-slate-400">${item.category}</span>
+                ${item.status === 'claimed' ? '<i class="fa-solid fa-check-circle text-green-500" title="Claimed"></i>' : ''}
+              </div>
+              <h3 class="font-bold text-lg text-slate-900 mb-1 truncate">${item.item}</h3>
+              <p class="text-sm text-slate-500 mb-4"><i class="fa-solid fa-map-pin mr-1"></i> ${item.location}</p>
+              <div class="text-xs text-slate-400">Posted ${item.date}</div>
+            </div>
+            <div class="bg-slate-50 px-5 py-3 border-t border-slate-100 text-center text-blue-600 font-medium text-sm group-hover:bg-blue-50 transition">
+              View Details
+            </div>
+          </div>
+        `).join('');
+      },
+      getIconForCategory(cat) {
+        const map = {
+          'Electronics': 'fa-mobile-screen',
+          'Keys': 'fa-key',
+          'Wallet/ID': 'fa-wallet',
+          'Pets': 'fa-paw',
+          'Clothing': 'fa-shirt',
+          'Jewelry': 'fa-gem',
+          'Other': 'fa-box'
+        };
+        return map[cat] || 'fa-box';
+      },
+      handleReportSubmit(e) {
+        e.preventDefault();
+        const form = e.target;
+        const newItem = {
+          id: Date.now().toString(),
+          item: form.item.value,
+          category: form.category.value,
+          location: form.location.value,
+          description: form.description.value,
+          question: form.question.value,
+          answer: form.answer.value,
+          contact: form.contact.value,
+          phone: form.phone.value,
+          date: new Date().toLocaleDateString(),
+          status: 'open',
+          colorClass: 'bg-blue-100 text-blue-600'
+        };
+        Store.addItem(newItem);
+        alert('Item reported successfully!');
+        this.navigate('search');
+      },
+      filterItems() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const cards = document.querySelectorAll('.item-card');
+        let hasVisible = false;
+        cards.forEach(card => {
+          const name = card.getAttribute('data-name');
+          const loc = card.getAttribute('data-loc');
+          if (name.includes(query) || loc.includes(query)) {
+            card.style.display = 'flex';
+            hasVisible = true;
+          } else {
+            card.style.display = 'none';
+          }
+        });
+        const noResults = document.getElementById('no-results');
+        if (!hasVisible) noResults.classList.remove('hidden');
+        else noResults.classList.add('hidden');
+      },
+      verifyClaim(id) {
+        const items = Store.getItems();
+        const item = items.find(i => i.id === id);
+        const input = document.getElementById('answer-input');
+        const errorMsg = document.getElementById('error-msg');
+        const successDiv = document.getElementById('success-reveal');
+        if (input.value.trim().toLowerCase() === item.answer.trim().toLowerCase()) {
+          errorMsg.classList.add('hidden');
+          successDiv.classList.remove('hidden');
+          input.disabled = true;
+        } else {
+          errorMsg.classList.remove('hidden');
+          successDiv.classList.add('hidden');
+          input.classList.add('border-red-300');
+          setTimeout(() => input.classList.remove('border-red-300'), 2000);
+        }
+      },
+      finalizeClaim(id) {
+        if (confirm('Are you sure you want to mark this item as returned/claimed? This cannot be undone.')) {
+          Store.markClaimed(id);
+          this.navigate('detail', id);
+        }
+      }
+    };
+    document.addEventListener('DOMContentLoaded', () => {
+      app.init();
+    });
+  </script>
+</body>
+</html>
+
